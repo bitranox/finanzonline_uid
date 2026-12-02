@@ -7,6 +7,8 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-02
+
 ### Fixed
 
 - `finanzonline-uid --traceback` and `finanzonline-uid --no-traceback` without a subcommand print

@@ -72,16 +72,16 @@ wheels = [
 
 [[package]]
 name = "btx-lib-mail"
-version = "4.6.4"
+version = "4.6.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "lib-cli-exit-tools" },
     { name = "pydantic" },
     { name = "rich-click" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/66/f1/3565ebd694f3ac6b6e8b5c0737b59ab6a1ad810f5bd9515b7a9354cb6eed/btx_lib_mail-4.6.4.tar.gz", hash = "sha256:4eb47f11acb04dbd0fbe44c31fe7668b6365a500751ffc2c31fd860e9be9432c", size = 310709, upload-time = "2026-10-30T10:47:01.54Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/88/48/cbae2613c75a1a5f27e3fa1302a9b0db88a35d3017da75c6e2b60faa58b9/btx_lib_mail-4.6.5.tar.gz", hash = "sha256:ee997841f506e124312ab422a74d95a6c18c183130c262ad938eb9284a171ef8", size = 311249, upload-time = "2026-12-02T19:19:48.67Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0b/f8/02a3ac9f54eef9a03a331f4f1d1a5a9bb57b5905236f5a864d28039ebd36/btx_lib_mail-4.6.4-py3-none-any.whl", hash = "sha256:ff30b273c5a32159f9d9bd51880a2582f8aaf2f72316596bdc26ce0fbaeb6084", size = 120498, upload-time = "2026-10-30T10:46:59.952Z" },
+    { url = "https://files.pythonhosted.org/packages/20/cb/a02d9c9fbc643a796569f7e96962f177d394eb56d7651dbb58e7c28b257f/btx_lib_mail-4.6.5-py3-none-any.whl", hash = "sha256:1080a2118ab95b59eb7df83b666149a8e59de559dc7e6586711386f07c183784", size = 120256, upload-time = "2026-12-02T19:19:47.611Z" },
 ]
 
 [[package]]
@@ -765,7 +765,7 @@ wheels = [
 
 [[package]]
 name = "finanzonline-uid"
-version = "3.0.1"
+version = "3.0.2"
 source = { editable = "." }
 dependencies = [
     { name = "btx-lib-mail" },
@@ -803,7 +803,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "bandit", marker = "extra == 'dev'", specifier = ">=1.9.4" },
-    { name = "btx-lib-mail", specifier = ">=4.6.4" },
+    { name = "btx-lib-mail", specifier = ">=4.6.5" },
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.6.1" },
     { name = "certifi", marker = "extra == 'dev'", specifier = ">=2026.11.20" },
     { name = "click", marker = "extra == 'dev'", specifier = ">=8.5.1" },
