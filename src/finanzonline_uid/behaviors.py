@@ -5,12 +5,10 @@ concern remains self-contained. Keeping these helpers together makes it easy to
 swap in richer logging logic later without touching the transport surface.
 
 Contents:
-    * :func:`emit_greeting` – success-path helper that writes the canonical scaffold
+    * :func:`emit_greeting` - success-path helper that writes the canonical scaffold
       message.
-    * :func:`raise_intentional_failure` – deterministic error hook used by tests and
+    * :func:`raise_intentional_failure` - deterministic error hook used by tests and
       CLI flows to validate traceback handling.
-    * :func:`noop_main` – placeholder entry used when callers expect a ``main``
-      callable despite the domain layer being stubbed today.
 
 System Role:
     Acts as the temporary domain surface for this template. Other modules import
@@ -84,27 +82,8 @@ def raise_intentional_failure() -> None:
     raise RuntimeError("I should fail")
 
 
-def noop_main() -> None:
-    """Explicit placeholder callable for transports without domain logic yet.
-
-    Some tools expect a module-level ``main`` even when the underlying
-    feature set is still stubbed out. Exposing this helper makes that
-    contract obvious and easy to replace later. Performs no work and
-    returns immediately.
-
-    Side Effects:
-        Emits a DEBUG-level log message indicating the no-op execution.
-
-    Example:
-        >>> noop_main()
-    """
-
-    logger.debug("Executing noop_main placeholder")
-
-
 __all__ = [
     "CANONICAL_GREETING",
     "emit_greeting",
-    "noop_main",
     "raise_intentional_failure",
 ]

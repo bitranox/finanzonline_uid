@@ -59,9 +59,3 @@ def test_when_failure_is_invoked_a_runtime_error_rises() -> None:
     """Verify raise_intentional_failure raises RuntimeError with message."""
     with pytest.raises(RuntimeError, match="I should fail"):
         behaviors.raise_intentional_failure()
-
-
-@pytest.mark.os_agnostic
-def test_when_no_work_is_requested_the_placeholder_sits_still() -> None:
-    """Verify noop_main returns None without side effects."""
-    assert behaviors.noop_main() is None

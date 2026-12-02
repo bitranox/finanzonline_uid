@@ -39,7 +39,6 @@ from typing import Final, NamedTuple, NoReturn, Protocol
 import lib_cli_exit_tools
 import lib_log_rich.runtime
 import rich_click as click
-from click.core import ParameterSource
 from click.exceptions import Abort, ClickException
 from lib_cli_exit_tools.adapters.signals import SigIntInterrupt
 from lib_layered_config import Config
@@ -55,7 +54,7 @@ from .adapters.notification import EmailNotificationAdapter
 from .adapters.output import format_error_json, format_html, format_human, format_json
 from .adapters.ratelimit import RateLimitStatus, RateLimitTracker
 from .application.use_cases import CheckUidUseCase
-from .behaviors import emit_greeting, noop_main, raise_intentional_failure
+from .behaviors import emit_greeting, raise_intentional_failure
 from .config import FinanzOnlineConfig, get_config, load_app_config, load_email_format, load_finanzonline_config, path_setting
 from .config_deploy import deploy_configuration
 from .config_show import display_config
@@ -429,7 +428,8 @@ def cli(ctx: click.Context, traceback: bool, profile: str | None) -> None:
     for all subcommands to access. Mirrors the traceback flag into
     ``lib_cli_exit_tools.config`` so downstream helpers observe the preference.
     A :class:`CliDependencies` passed as Click's ``obj`` replaces the
-    production collaborators for this run.
+    production collaborators for this run. Without a subcommand it prints the
+    help and exits 0, with or without ``--traceback``/``--no-traceback``.
     """
     dependencies = _resolve_dependencies(ctx.obj)
     config = dependencies.load_config(profile=profile)
@@ -440,17 +440,7 @@ def cli(ctx: click.Context, traceback: bool, profile: str | None) -> None:
     apply_traceback_preferences(traceback)
 
     if ctx.invoked_subcommand is None:
-        # No subcommand: show help unless --traceback was explicitly passed
-        source = ctx.get_parameter_source("traceback")
-        if source not in (ParameterSource.DEFAULT, None):
-            cli_main()
-        else:
-            safe_console.echo(ctx.get_help())
-
-
-def cli_main() -> None:
-    """Run the placeholder domain entry when callers opt into execution."""
-    noop_main()
+        safe_console.echo(ctx.get_help())
 
 
 @cli.command("info", context_settings=CLICK_CONTEXT_SETTINGS)
@@ -1652,7 +1642,6 @@ __all__ = [
     "cli_fail",
     "cli_hello",
     "cli_info",
-    "cli_main",
     "main",
     "production_dependencies",
     "restore_traceback_state",

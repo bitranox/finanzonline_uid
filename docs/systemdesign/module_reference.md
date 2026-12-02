@@ -83,13 +83,6 @@ stand-in domain.
 * **Output:** Raises ``RuntimeError('I should fail')``.
 * **Location:** src/finanzonline_uid/behaviors.py
 
-### behaviors.noop_main
-
-* **Purpose:** Placeholder entry for transports expecting a ``main`` callable.
-* **Input:** None.
-* **Output:** Returns ``None``.
-* **Location:** src/finanzonline_uid/behaviors.py
-
 ### cli.apply_traceback_preferences
 
 * **Purpose:** Synchronise traceback configuration between the CLI and ``python -m`` paths.
@@ -200,7 +193,9 @@ stand-in domain.
 
 **Edge Cases:**
 
-* Running without subcommand delegates to ``noop_main`` (no output).
+* Running without a subcommand prints the help, also with only
+  ``--traceback`` or ``--no-traceback`` (the last of the two wins, as click
+  parses them).
 * Repeated invocations respect previous traceback preference thanks to
   restoration helpers.
 

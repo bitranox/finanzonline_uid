@@ -7,6 +7,12 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+### Fixed
+
+- `finanzonline-uid --traceback` and `finanzonline-uid --no-traceback` without a subcommand print
+  the help and exit `0`, like a bare `finanzonline-uid`. They used to run an empty placeholder that
+  printed nothing. The `cli.cli_main` and `behaviors.noop_main` placeholders are removed.
+
 ## [3.0.1] - 2026-11-18
 
 ### Changed
