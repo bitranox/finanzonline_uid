@@ -457,7 +457,8 @@ def test_when_config_is_invoked_with_json_format_and_section_it_shows_section(
     result: Result = cli_runner.invoke(cli_mod.cli, ["config", "--format", "json", "--section", "email"], obj=_dependencies(load_config=get_mock))
 
     assert result.exit_code == 0
-    assert json.loads(result.output)["email"]["smtp_hosts"] == ["smtp.test.com:587"]
+    # stdout, not output: output also holds stderr, where a log line can land before the JSON.
+    assert json.loads(result.stdout)["email"]["smtp_hosts"] == ["smtp.test.com:587"]
 
 
 @pytest.mark.os_agnostic

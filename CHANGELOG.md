@@ -16,6 +16,8 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
   3.15t included. orjson is no longer a dependency: it ships no free-threaded build and carries
   four unpatched advisories (PYSEC-2026-4403 to 4406). The files keep their bytes, so existing
   cache and rate-limit files read as before.
+- Runtime floors raised: `lib_log_rich>=8.3.1` and `lib_layered_config>=9.1.1`, the releases that
+  dropped orjson too.
 
 ## [3.0.2] - 2026-12-02
 
