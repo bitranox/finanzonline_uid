@@ -29,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import cast
 
-import orjson
+import pydantic_core
 from filelock import FileLock, Timeout
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
@@ -183,7 +183,7 @@ def _parse_file_content(content: bytes) -> RateLimitFile:
         The validated file.
 
     Raises:
-        orjson.JSONDecodeError: The content is not valid JSON.
+        ValueError: The content is not valid JSON.
 
     Examples:
         >>> _parse_file_content(b"[1]").api_calls
@@ -191,7 +191,7 @@ def _parse_file_content(content: bytes) -> RateLimitFile:
     """
     if not content:
         return RateLimitFile()
-    loaded: object = orjson.loads(content)
+    loaded: object = pydantic_core.from_json(content)
     if not isinstance(loaded, dict):
         return RateLimitFile()
     return RateLimitFile.model_validate(loaded)
@@ -199,7 +199,7 @@ def _parse_file_content(content: bytes) -> RateLimitFile:
 
 def _serialize_file(data: RateLimitFile) -> bytes:
     """Dump the file with the serializer call installed versions use."""
-    return orjson.dumps(data.model_dump(mode="json"), option=orjson.OPT_INDENT_2 | orjson.OPT_UTC_Z)
+    return pydantic_core.to_json(data.model_dump(mode="json"), indent=2)
 
 
 def _is_entry_within_window(entry: RateLimitEntry, window_start: datetime) -> bool:
@@ -336,7 +336,7 @@ class RateLimitTracker:
 
         try:
             data = self._read_data()
-        except (OSError, orjson.JSONDecodeError) as e:
+        except (OSError, ValueError) as e:
             logger.warning("Failed to read rate limit data: %s", e)
             return self._idle_status()
 
@@ -374,7 +374,7 @@ class RateLimitTracker:
 
         try:
             data = self._read_data()
-        except (OSError, orjson.JSONDecodeError) as e:
+        except (OSError, ValueError) as e:
             logger.warning("Failed to read rate limit data for UID %s: %s", normalized_uid, e)
             return idle
 
@@ -464,7 +464,7 @@ class RateLimitTracker:
             return RateLimitFile()
         try:
             return _parse_file_content(self._ratelimit_file.read_bytes())
-        except orjson.JSONDecodeError:
+        except ValueError:
             set_aside_unreadable(self._ratelimit_file, now=datetime.now(timezone.utc))
             return RateLimitFile()
 

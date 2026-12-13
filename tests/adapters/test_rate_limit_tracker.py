@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-import orjson
+import pydantic_core
 import pytest
 from filelock import FileLock
 
@@ -97,7 +97,7 @@ class TestRateLimitTrackerBasics:
         """UIDs should be normalized to uppercase in storage."""
         tracker.record_call("  de123456789  ")
 
-        data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+        data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
         entries: list[dict[str, str]] = data["api_calls"]
         assert len(entries) == 1
         assert entries[0]["uid"] == "DE123456789"
@@ -136,7 +136,7 @@ class TestRateLimitSlidingWindow:
             "metadata": {},
         }
         ratelimit_file.parent.mkdir(parents=True, exist_ok=True)
-        ratelimit_file.write_bytes(orjson.dumps(old_data, option=orjson.OPT_INDENT_2))
+        ratelimit_file.write_bytes(pydantic_core.to_json(old_data, indent=2))
 
         # Get status - old entry should not be counted
         status = tracker.get_status()
@@ -157,7 +157,7 @@ class TestRateLimitSlidingWindow:
             "metadata": {},
         }
         ratelimit_file.parent.mkdir(parents=True, exist_ok=True)
-        ratelimit_file.write_bytes(orjson.dumps(test_data, option=orjson.OPT_INDENT_2))
+        ratelimit_file.write_bytes(pydantic_core.to_json(test_data, indent=2))
 
         # Get status - recent entry should be counted
         status = tracker.get_status()
@@ -187,13 +187,13 @@ class TestRateLimitCleanup:
             "metadata": {},
         }
         ratelimit_file.parent.mkdir(parents=True, exist_ok=True)
-        ratelimit_file.write_bytes(orjson.dumps(old_data, option=orjson.OPT_INDENT_2))
+        ratelimit_file.write_bytes(pydantic_core.to_json(old_data, indent=2))
 
         # Record a new call
         tracker.record_call("NEW123")
 
         # Verify old entry was removed
-        data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+        data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
         entries: list[dict[str, str]] = data["api_calls"]
         assert len(entries) == 1
         assert entries[0]["uid"] == "NEW123"
@@ -367,7 +367,7 @@ class TestRateLimitFileFormat:
         """File should have api_calls array and metadata object."""
         tracker.record_call("DE123456789")
 
-        data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+        data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
 
         assert "api_calls" in data
         assert "metadata" in data
@@ -378,7 +378,7 @@ class TestRateLimitFileFormat:
         """Each entry should have timestamp and uid fields."""
         tracker.record_call("DE123456789")
 
-        data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+        data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
         entries: list[dict[str, str]] = data["api_calls"]
         entry = entries[0]
 
@@ -392,7 +392,7 @@ class TestRateLimitFileFormat:
         """Metadata should contain last_cleanup timestamp."""
         tracker.record_call("DE123456789")
 
-        data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+        data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
         metadata: dict[str, str] = data["metadata"]
 
         assert "last_cleanup" in metadata
@@ -446,13 +446,13 @@ class TestRateLimitMaxEntries:
             "metadata": {},
         }
         ratelimit_file.parent.mkdir(parents=True, exist_ok=True)
-        ratelimit_file.write_bytes(orjson.dumps(existing_data, option=orjson.OPT_INDENT_2))
+        ratelimit_file.write_bytes(pydantic_core.to_json(existing_data, indent=2))
 
         # Add a new entry, which should trigger trimming of the oldest
         tracker.record_call("UID004")
 
         # Verify: should have 3 entries, oldest (UID001) removed
-        data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+        data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
         entries: list[dict[str, str]] = data["api_calls"]
         uids = [e["uid"] for e in entries]
 
@@ -647,7 +647,7 @@ def _write_raw(ratelimit_file: Path, content: bytes) -> None:
 
 
 def _stored_calls(ratelimit_file: Path) -> list[dict[str, str]]:
-    data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+    data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
     calls: list[dict[str, str]] = data["api_calls"]
     return calls
 
@@ -670,7 +670,7 @@ class TestRateLimitWireFormat:
 
         status = tracker.record_call("atu33333333")
 
-        data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+        data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
         new_timestamp: str = data["api_calls"][2]["timestamp"]
         last_cleanup: str = data["metadata"]["last_cleanup"]
         assert new_timestamp.endswith("Z")
@@ -706,7 +706,7 @@ class TestRateLimitMalformedContent:
     def test_malformed_call_is_skipped(self, ratelimit_file: Path, bad_call: dict[str, object]) -> None:
         """A call without a parsable timestamp is not counted and is dropped on write."""
         good_call = {"timestamp": "2025-01-16T08:00:00Z", "uid": "GOOD"}
-        _write_raw(ratelimit_file, orjson.dumps({"api_calls": [bad_call, good_call], "metadata": {}}))
+        _write_raw(ratelimit_file, pydantic_core.to_json({"api_calls": [bad_call, good_call], "metadata": {}}))
         tracker = _century_tracker(ratelimit_file)
 
         assert tracker.get_status().current_count == 1
@@ -716,7 +716,7 @@ class TestRateLimitMalformedContent:
 
     def test_call_without_uid_is_counted_with_empty_uid(self, ratelimit_file: Path) -> None:
         """uid is optional; a call without it still counts and is written back with an empty uid."""
-        _write_raw(ratelimit_file, orjson.dumps({"api_calls": [{"timestamp": "2025-01-16T08:00:00Z"}]}))
+        _write_raw(ratelimit_file, pydantic_core.to_json({"api_calls": [{"timestamp": "2025-01-16T08:00:00Z"}]}))
         tracker = _century_tracker(ratelimit_file)
 
         assert tracker.get_status().current_count == 1
@@ -731,7 +731,7 @@ class TestRateLimitMalformedContent:
 
         _century_tracker(ratelimit_file).record_call("ATU33333333")
 
-        data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+        data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
         assert list(data) == ["api_calls", "metadata"]
         assert list(data["metadata"]) == ["last_cleanup"]
 
@@ -739,7 +739,7 @@ class TestRateLimitMalformedContent:
     def test_non_object_call_is_skipped(self, ratelimit_file: Path, bad_call: object) -> None:
         """A call that is not a JSON object is not counted and is dropped on write."""
         good_call = {"timestamp": "2025-01-16T08:00:00Z", "uid": "GOOD"}
-        _write_raw(ratelimit_file, orjson.dumps({"api_calls": [bad_call, good_call]}))
+        _write_raw(ratelimit_file, pydantic_core.to_json({"api_calls": [bad_call, good_call]}))
         tracker = _century_tracker(ratelimit_file)
 
         assert tracker.get_status().current_count == 1
@@ -753,12 +753,12 @@ class TestRateLimitMalformedContent:
 
         _century_tracker(ratelimit_file).record_call("ATU33333333")
 
-        data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+        data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
         assert list(data["metadata"]) == ["last_cleanup"]
 
     def test_naive_timestamp_is_read_as_utc(self, ratelimit_file: Path) -> None:
         """A timestamp without an offset is read as UTC, the convention format_iso_datetime writes."""
-        _write_raw(ratelimit_file, orjson.dumps({"api_calls": [{"timestamp": "2025-01-16T08:00:00", "uid": "NAIVE"}]}))
+        _write_raw(ratelimit_file, pydantic_core.to_json({"api_calls": [{"timestamp": "2025-01-16T08:00:00", "uid": "NAIVE"}]}))
         tracker = _century_tracker(ratelimit_file)
 
         assert tracker.get_status().current_count == 1
@@ -810,7 +810,7 @@ class TestRateLimitCorruptFileOnWrite:
             status = _century_tracker(ratelimit_file).record_call("atu33333333")
 
         after = datetime.now(timezone.utc)
-        data: dict[str, Any] = orjson.loads(ratelimit_file.read_bytes())
+        data: dict[str, Any] = pydantic_core.from_json(ratelimit_file.read_bytes())
         new_timestamp: str = data["api_calls"][0]["timestamp"]
         last_cleanup: str = data["metadata"]["last_cleanup"]
         expected = _EXPECTED_FRESH_FILE.replace(b"__NEW_TIMESTAMP__", new_timestamp.encode()).replace(b"__LAST_CLEANUP__", last_cleanup.encode())

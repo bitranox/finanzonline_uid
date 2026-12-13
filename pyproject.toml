@@ -1,6 +1,6 @@
 [project]
 name = "finanzonline_uid"
-version = "3.0.2"
+version = "3.0.3"
 description = "Python library and CLI for querying Level 2 UID checks via FinanzOnline Austria"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,7 +14,9 @@ dependencies = [
     "pydantic>=2.14.4",
     "zeep>=4.3.3",
     "filelock>=4.1.0",
-    "orjson>=3.13.0",
+    # Reads and writes the cache and rate-limit files, imported directly. No version here: pydantic
+    # pins its pydantic-core exactly, and a raised floor could outrun that pin.
+    "pydantic-core",
 ]
 license = { text = "MIT" }
 authors = [{ name = "bitranox", email = "bitranox@gmail.com" }]

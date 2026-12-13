@@ -7,6 +7,16 @@ the [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+## [3.0.3] - 2026-12-13
+
+### Changed
+
+- The UID cache and rate-limit files are read and written with pydantic-core (through the
+  existing `pydantic` dependency) instead of orjson, on every interpreter, free-threaded 3.14t and
+  3.15t included. orjson is no longer a dependency: it ships no free-threaded build and carries
+  four unpatched advisories (PYSEC-2026-4403 to 4406). The files keep their bytes, so existing
+  cache and rate-limit files read as before.
+
 ## [3.0.2] - 2026-12-02
 
 ### Fixed

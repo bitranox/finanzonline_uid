@@ -17,7 +17,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import orjson
+import pydantic_core
 import pytest
 from filelock import FileLock
 
@@ -161,11 +161,11 @@ class TestCacheExpiration:
         cache.put(valid_result)
 
         # Simulate time passing by modifying the cache file
-        data: dict[str, dict[str, object]] = orjson.loads(cache_file.read_bytes())
+        data: dict[str, dict[str, object]] = pydantic_core.from_json(cache_file.read_bytes())
         uid_upper = valid_result.uid.upper()
         # Set expires_at to the past
         data[uid_upper]["expires_at"] = "2020-01-01T00:00:00Z"
-        cache_file.write_bytes(orjson.dumps(data, option=orjson.OPT_INDENT_2))
+        cache_file.write_bytes(pydantic_core.to_json(data, indent=2))
 
         cached = cache.get(valid_result.uid)
         assert cached is None
@@ -206,13 +206,13 @@ class TestCacheCleanup:
             }
         }
         cache_file.parent.mkdir(parents=True, exist_ok=True)
-        cache_file.write_bytes(orjson.dumps(expired_data, option=orjson.OPT_INDENT_2))
+        cache_file.write_bytes(pydantic_core.to_json(expired_data, indent=2))
 
         # Write a new entry
         cache.put(valid_result)
 
         # Verify expired entry was removed
-        data: dict[str, object] = orjson.loads(cache_file.read_bytes())
+        data: dict[str, object] = pydantic_core.from_json(cache_file.read_bytes())
         assert "EXPIRED123" not in data
         assert valid_result.uid.upper() in data
 
@@ -242,7 +242,7 @@ class TestCacheDisabled:
             }
         }
         cache_file.parent.mkdir(parents=True, exist_ok=True)
-        cache_file.write_bytes(orjson.dumps(data))
+        cache_file.write_bytes(pydantic_core.to_json(data))
 
         # Get should return None even though data exists
         result = cache.get(valid_result.uid)
@@ -407,7 +407,7 @@ class TestCacheMaxEntries:
             },
         }
         cache_file.parent.mkdir(parents=True, exist_ok=True)
-        cache_file.write_bytes(orjson.dumps(existing_data, option=orjson.OPT_INDENT_2))
+        cache_file.write_bytes(pydantic_core.to_json(existing_data, indent=2))
 
         # Add a new entry, which should trigger trimming of the oldest
         new_result = UidCheckResult(
@@ -419,7 +419,7 @@ class TestCacheMaxEntries:
         cache.put(new_result)
 
         # Verify: should have 3 entries, oldest (UID001) removed
-        data: dict[str, object] = orjson.loads(cache_file.read_bytes())
+        data: dict[str, object] = pydantic_core.from_json(cache_file.read_bytes())
         assert len(data) == 3
         assert "UID001" not in data  # Oldest was trimmed
         assert "UID002" in data
@@ -440,7 +440,7 @@ class TestCacheMaxEntries:
             )
             cache.put(result)
 
-        data: dict[str, object] = orjson.loads(cache_file.read_bytes())
+        data: dict[str, object] = pydantic_core.from_json(cache_file.read_bytes())
         assert len(data) == 3
 
 
@@ -554,7 +554,7 @@ def _new_result() -> UidCheckResult:
 
 
 def _stored_entry(cache_file: Path, uid: str) -> dict[str, object]:
-    data: dict[str, dict[str, object]] = orjson.loads(cache_file.read_bytes())
+    data: dict[str, dict[str, object]] = pydantic_core.from_json(cache_file.read_bytes())
     return data[uid]
 
 
@@ -609,7 +609,7 @@ class TestCacheMalformedContent:
         assert cache.get("ATU33333333") is None
         cache.put(_new_result())
 
-        data: dict[str, object] = orjson.loads(cache_file.read_bytes())
+        data: dict[str, object] = pydantic_core.from_json(cache_file.read_bytes())
         assert list(data) == ["ATU33333333"]
 
     @pytest.mark.parametrize(
@@ -639,19 +639,19 @@ class TestCacheMalformedContent:
         else:
             entry[field] = value
         cache_file.parent.mkdir(parents=True, exist_ok=True)
-        cache_file.write_bytes(orjson.dumps({"ATU99999999": entry}))
+        cache_file.write_bytes(pydantic_core.to_json({"ATU99999999": entry}))
 
         assert cache.get("ATU99999999") is None
         cache.put(_new_result())
 
-        data: dict[str, object] = orjson.loads(cache_file.read_bytes())
+        data: dict[str, object] = pydantic_core.from_json(cache_file.read_bytes())
         assert list(data) == ["ATU33333333"]
 
     def test_entry_without_optional_fields_loads_with_defaults(self, cache_file: Path, cache: UidResultCache) -> None:
         """message, name and address are optional and default to empty / None."""
         cache_file.parent.mkdir(parents=True, exist_ok=True)
         cache_file.write_bytes(
-            orjson.dumps(
+            pydantic_core.to_json(
                 {
                     "ATU99999999": {
                         "uid": "ATU99999999",
@@ -672,7 +672,7 @@ class TestCacheMalformedContent:
         """Address lines missing from the file read as empty strings."""
         cache_file.parent.mkdir(parents=True, exist_ok=True)
         cache_file.write_bytes(
-            orjson.dumps(
+            pydantic_core.to_json(
                 {
                     "ATU99999999": {
                         "uid": "ATU99999999",
@@ -693,24 +693,24 @@ class TestCacheMalformedContent:
     def test_non_object_entry_is_skipped(self, cache_file: Path, cache: UidResultCache) -> None:
         """An entry that is not a JSON object is a miss and is dropped on write."""
         cache_file.parent.mkdir(parents=True, exist_ok=True)
-        cache_file.write_bytes(orjson.dumps({"ATU99999999": "garbage"}))
+        cache_file.write_bytes(pydantic_core.to_json({"ATU99999999": "garbage"}))
 
         assert cache.get("ATU99999999") is None
         cache.put(_new_result())
 
-        data: dict[str, object] = orjson.loads(cache_file.read_bytes())
+        data: dict[str, object] = pydantic_core.from_json(cache_file.read_bytes())
         assert list(data) == ["ATU33333333"]
 
     def test_expired_entry_kept_out_while_valid_neighbour_survives(self, cache_file: Path, cache: UidResultCache) -> None:
         """Cleanup on write drops expired entries and keeps unexpired ones in file order."""
         _write_installed_cache(cache_file)
-        data: dict[str, dict[str, object]] = orjson.loads(cache_file.read_bytes())
+        data: dict[str, dict[str, object]] = pydantic_core.from_json(cache_file.read_bytes())
         data["DE222222222"]["expires_at"] = "2020-01-01T00:00:00Z"
-        cache_file.write_bytes(orjson.dumps(data, option=orjson.OPT_INDENT_2))
+        cache_file.write_bytes(pydantic_core.to_json(data, indent=2))
 
         cache.put(_new_result())
 
-        written: dict[str, object] = orjson.loads(cache_file.read_bytes())
+        written: dict[str, object] = pydantic_core.from_json(cache_file.read_bytes())
         assert list(written) == ["ATU11111111", "ATU33333333"]
 
     def test_re_put_keeps_the_uid_in_its_file_position(self, cache_file: Path, cache: UidResultCache) -> None:
@@ -725,7 +725,7 @@ class TestCacheMalformedContent:
 
         cache.put(refreshed)
 
-        written: dict[str, dict[str, object]] = orjson.loads(cache_file.read_bytes())
+        written: dict[str, dict[str, object]] = pydantic_core.from_json(cache_file.read_bytes())
         assert list(written) == ["ATU11111111", "DE222222222"]
         assert written["ATU11111111"]["message"] == "refreshed"
 
@@ -737,14 +737,14 @@ class TestCacheMalformedContent:
 
         cache.put(older)
 
-        written: dict[str, object] = orjson.loads(cache_file.read_bytes())
+        written: dict[str, object] = pydantic_core.from_json(cache_file.read_bytes())
         assert list(written) == ["ATU33333333", "DE222222222"]
 
     def test_naive_timestamp_is_read_as_utc(self, cache_file: Path, cache: UidResultCache) -> None:
         """A timestamp without an offset is read as UTC, the convention format_iso_datetime writes."""
         cache_file.parent.mkdir(parents=True, exist_ok=True)
         cache_file.write_bytes(
-            orjson.dumps(
+            pydantic_core.to_json(
                 {
                     "ATU99999999": {
                         "uid": "ATU99999999",
@@ -837,7 +837,7 @@ class TestCacheCorruptFileOnWrite:
         cache.put(UidCheckResult(uid="DE222222222", return_code=0, message="ok", timestamp=datetime.now(timezone.utc)))
 
         assert len(_aside_files(cache_file)) == 1
-        assert list(orjson.loads(cache_file.read_bytes())) == ["ATU33333333", "DE222222222"]
+        assert list(pydantic_core.from_json(cache_file.read_bytes())) == ["ATU33333333", "DE222222222"]
 
     def test_the_move_waits_for_the_cache_lock(self, cache_file: Path, cache: UidResultCache) -> None:
         # Another writer holding the lock must see the file where it was until it lets go.

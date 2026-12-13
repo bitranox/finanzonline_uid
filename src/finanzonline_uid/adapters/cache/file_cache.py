@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import cast
 
-import orjson
+import pydantic_core
 from filelock import FileLock, Timeout
 from pydantic import BaseModel, ConfigDict, ValidationError
 
@@ -188,7 +188,7 @@ def _parse_entries(content: bytes) -> dict[str, CacheEntry]:
         Valid entries keyed by UID, in file order.
 
     Raises:
-        orjson.JSONDecodeError: The content is not valid JSON.
+        ValueError: The content is not valid JSON.
 
     Examples:
         >>> _parse_entries(b"")
@@ -200,7 +200,7 @@ def _parse_entries(content: bytes) -> dict[str, CacheEntry]:
     """
     if not content:
         return {}
-    loaded: object = orjson.loads(content)
+    loaded: object = pydantic_core.from_json(content)
     if not isinstance(loaded, dict):
         return {}
     entries: dict[str, CacheEntry] = {}
@@ -223,7 +223,7 @@ def _serialize_entries(entries: dict[str, CacheEntry]) -> bytes:
         File content bytes.
     """
     wire = {uid: entry.model_dump(mode="json") for uid, entry in entries.items()}
-    return orjson.dumps(wire, option=orjson.OPT_INDENT_2 | orjson.OPT_UTC_Z)
+    return pydantic_core.to_json(wire, indent=2)
 
 
 def _drop_expired(entries: dict[str, CacheEntry]) -> dict[str, CacheEntry]:
@@ -326,7 +326,7 @@ class UidResultCache:
 
         try:
             entry = self._read_cache().get(normalized_uid)
-        except (OSError, orjson.JSONDecodeError) as e:
+        except (OSError, ValueError) as e:
             logger.warning("Failed to read cache: %s", e)
             return None
 
@@ -390,7 +390,7 @@ class UidResultCache:
             return {}
         try:
             return _parse_entries(self._cache_file.read_bytes())
-        except orjson.JSONDecodeError:
+        except ValueError:
             set_aside_unreadable(self._cache_file, now=datetime.now(timezone.utc))
             return {}
 
