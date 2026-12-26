@@ -183,3 +183,6 @@ CLAUDE.local.md
 
 # Autonomous-run decision log (local review only)
 EXECUTION-USER-REVIEW.md
+
+# Machine-local working notes, not part of the published repo
+/CLAUDE.md
